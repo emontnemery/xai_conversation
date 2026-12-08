@@ -37,7 +37,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, Context, State
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.script import Script
+from homeassistant.helpers.script import Script, async_validate_actions_config
 from homeassistant.helpers.template import Template
 import homeassistant.util.dt as dt_util
 
@@ -398,9 +398,12 @@ class ScriptFunctionExecutor(FunctionExecutor):
         exposed_entities,
         tool_name: str | None = None,
     ):
+        sequence = await async_validate_actions_config(
+            hass, cv.SCRIPT_SCHEMA(function["sequence"])
+        )
         script = Script(
             hass,
-            function["sequence"],
+            sequence,
             f"{DOMAIN}: {tool_name or 'extended_tool'}",
             DOMAIN,
             running_description=f"Running [{tool_name or 'extended_tool'}] sequence",
