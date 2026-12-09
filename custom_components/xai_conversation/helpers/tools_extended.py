@@ -398,9 +398,7 @@ class ScriptFunctionExecutor(FunctionExecutor):
         exposed_entities,
         tool_name: str | None = None,
     ):
-        sequence = await async_validate_actions_config(
-            hass, cv.SCRIPT_SCHEMA(function["sequence"])
-        )
+        sequence = await async_validate_actions_config(hass, function["sequence"])
         script = Script(
             hass,
             sequence,
@@ -782,15 +780,13 @@ class ExtendedToolsRegistry:
         self, function_config: dict, delay_args: Any
     ) -> dict:
         """Wrap a function config in a composite sequence with a script delay."""
+        # Validated here like every cached function config; raises vol.Invalid
+        delay_config = FUNCTION_EXECUTORS["script"].validate_config(
+            {"type": "script", "sequence": [{"delay": delay_args}]}
+        )
         return {
             "type": "composite",
-            "sequence": [
-                {
-                    "type": "script",
-                    "sequence": [{"delay": delay_args}],
-                },
-                function_config,
-            ],
+            "sequence": [delay_config, function_config],
         }
 
     async def _run_executor(
